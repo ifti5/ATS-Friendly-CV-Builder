@@ -1,0 +1,49 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build CVStudio EXE
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Upgrade pip
+        run: python -m pip install --upgrade pip
+
+      - name: Install dependencies
+        run: python -m pip install flask reportlab pyinstaller
+
+      - name: Build EXE
+        run: python -m PyInstaller --onefile --name "CVStudio" --clean --collect-all flask --collect-all reportlab cv.py
+
+      - name: Upload EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CVStudio-Windows-EXE
+          path: dist/CVStudio.exe
+          if-no-files-found: error
+
+      - name: Publish EXE as Release
+        if: github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: cvstudio-windows-${{ github.run_number }}
+          name: CVStudio Windows Build ${{ github.run_number }}
+          files: dist/CVStudio.exe
